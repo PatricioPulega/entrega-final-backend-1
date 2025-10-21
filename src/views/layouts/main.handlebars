@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Entrega 2 - Backend</title>
+  <title>{{title}}</title>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
   <header>
     <h1>Mi Tienda Online</h1>
     <nav>
-      <a href="/">Home</a> |
-      <a href="/realtimeproducts">🛒 Administra tu tienda</a>
+      <a href="/">🏠 Productos</a> |
+
+      {{#unless isCartView}}
+        <a href="/carts/{{cartId}}">🛒 Ver carrito</a>
+      {{/unless}}
+
     </nav>
   </header>
 

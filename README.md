@@ -1,68 +1,109 @@
-# 📦 Backend E-commerce | Entrega 2
+# 🛒 Proyecto Backend: E-commerce con Express, MongoDB y Handlebars
 
-Proyecto académico para el curso de Backend, que integra persistencia con archivos, motor de plantillas Handlebars, y comunicación en tiempo real con WebSocket. Validado contra consigna y estructurado profesionalmente.
+Este proyecto es una aplicación backend para un sistema de e-commerce, desarrollada como parte de la **Entrega final** del curso de Backend. Permite gestionar productos, carritos de compras y vistas dinámicas utilizando Handlebars.
+
+---
+
+## 🚀 Tecnologías utilizadas
+
+- **Node.js** + **Express.js**
+- **MongoDB** + **Mongoose**
+- **Handlebars** como motor de plantillas
+- **ES Modules** (`type: module`)
+- **Nodemon** para desarrollo
+- **Postman** para pruebas de endpoints
+
+---
 
 ## 📁 Estructura del proyecto
 
 
-src/ ├── routes/ │   ├── products.router.js │   ├── carts.router.js │   └── views.router.js ├── views/ │   ├── layouts/ │   │   └── main.handlebars │   ├── home.handlebars │   └── realTimeProducts.handlebars ├── public/ │   └── js/ │       └── realtime.js ├── managers/ │   ├── ProductManager.js │   └── CartManager.js ├── utils/ │   └── validations.js ├── data/ │   ├── products.json │   └── carts.json └── app.js
+📦src ┣ 📂controllers ┣ 📂models ┣ 📂public ┃ ┗ 📂img ┣ 📂routes ┣ 📂views ┃ ┣ 📂layouts ┃ ┗ 📂partials ┣ 📜app.js 📜package.json
 
-## 🚀 Tecnologías utilizadas
+---
 
-- Node.js + Express
-- Handlebars (motor de plantillas)
-- WebSocket (Socket.io)
-- Persistencia con archivos JSON
-- Modularización con routers
-- Validaciones y manejo de errores
+## 📦 Funcionalidades principales
 
-## 🧩 Funcionalidades
+### 🧾 Productos
 
-### Productos
-- Listado de productos desde archivo JSON
-- Agregado, edición y eliminación vía endpoints REST
-- Renderizado dinámico con Handlebars
-- Actualización en tiempo real con WebSocket
+- Crear productos vía API (`POST /api/products`)
+- Listar productos paginados en la vista principal (`GET /`)
+- Ver detalle de producto (`GET /products/:pid`)
+- Carga de imágenes locales desde `/public/img`
 
-### Carrito
-- Creación de carrito
-- Agregado de productos por ID
-- Persistencia en archivo `carts.json`
+### 🛒 Carrito
 
-### Vistas
-- `/home`: muestra productos con Handlebars
-- `/realtimeproducts`: permite agregar productos y ver actualizaciones en tiempo real
+- Crear carrito automáticamente al ingresar a la vista principal
+- Agregar productos al carrito desde la vista principal o detalle
+- Ver contenido del carrito (`GET /carts/:cid`)
+- Eliminar productos del carrito
+- Vaciar carrito completo
+- Cálculo automático del **subtotal total del carrito**
 
-## 📡 WebSocket
+---
 
-- Conexión establecida desde `realtime.js`
-- Emisión de eventos al agregar productos
-- Actualización automática del listado en la vista
+## 📷 Imágenes
 
-## 📌 Validaciones
+Las imágenes de los productos se almacenan localmente en la carpeta:
 
-- Validación de campos obligatorios
-- Manejo de errores con mensajes claros
-- Separación de lógica en `utils/validations.js`
 
-## 📚 Consigna validada
+src/public/img/
 
-- ✅ Persistencia con archivos
-- ✅ Motor de plantillas Handlebars
-- ✅ WebSocket para productos en tiempo real
-- ✅ Estructura modular con routers
-- ✅ Documentación clara y profesional
+El campo `thumbnail` de cada producto debe contener la ruta relativa, por ejemplo:
 
-## 🛠️ Scripts
-
-```bash
-npm run dev
+```json
+"thumbnail": "/img/teclado.jpg"
 
 
-Usa nodemon para desarrollo en caliente.
-🧪 Test manual
-- Se validó cada endpoint con Postman
-- Se probó la vista en navegador
-- Se verificó persistencia en archivos
-🏛️ Autor
-Patricio Pulega Octubre 2025
+
+🧪 Pruebas con Postman
+Crear producto
+POST /api/products
+Content-Type: application/json
+
+
+{
+  "title": "Teclado Mecánico RGB",
+  "description": "Teclado compacto con retroiluminación RGB ideal para gaming.",
+  "price": 60522.95,
+  "thumbnail": "/img/teclado.jpg",
+  "code": "TEC-RGB-001",
+  "stock": 25
+}
+
+
+Agregar producto al carrito
+POST /api/carts/:cid/product/:pid
+Content-Type: application/json
+
+
+{
+  "quantity": 1
+}
+
+
+
+🧠 Consideraciones técnicas
+- Se utiliza lean() en las consultas para optimizar el renderizado en Handlebars
+- Se mantiene el cartId entre vistas mediante query string
+- La lógica del subtotal está encapsulada en el backend, no en la vista
+- Se utiliza populate() para acceder a los datos de los productos en el carrito
+
+📌 Cómo ejecutar el proyecto
+- Clonar el repositorio
+- Instalar dependencias:
+npm install
+
+
+- Crear archivo .env con tu URI de MongoDB:
+MONGO_URI=mongodb://localhost:27017/ecommerce
+
+
+- Ejecutar en modo desarrollo:
+npm run dev
+
+
+
+✨ Autor
+Patricio Pulega
+Entrega final — Curso de Backend

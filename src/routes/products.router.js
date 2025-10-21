@@ -1,66 +1,74 @@
-import { Router } from "express";
-import ProductManager from "../productManager.js";
-import path from "path";
-import { fileURLToPath } from "url";
+import { Router } from 'express';
+import Product from '../models/product.model.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const productsRouter = Router();
 
-const router = Router();
-const productManager = new ProductManager(path.join(__dirname, "../products.json"));
-
-router.get("/", async (req, res) => {
+productsRouter.get('/', async (req, res) => {
   try {
-    const products = await productManager.getProduct();
-    res.status(200).json({ message: "Lista de productos", products });
+    const { limit = 10, page = 1 } = req.query;
+
+    const data = await Product.paginate({}, { limit: parseInt(limit), page: parseInt(page) });
+    const products = data.docs;
+    delete data.docs;
+
+    res.status(200).json({ status: 'success', payload: products, ...data });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: 'Error al recuperar los productos' });
   }
 });
 
-router.get("/:pid", async (req, res) => {
+productsRouter.get('/:pid', async (req, res) => {
   try {
-    const pid = req.params.pid;
-    const products = await productManager.getProduct();
-    const product = products.find((p) => p.id === pid);
+    const { pid } = req.params;
+    const product = await Product.findById(pid);
     if (!product) {
-      return res.status(404).json({ error: "Producto no encontrado" });
+      return res.status(404).json({ error: 'Producto no encontrado' });
     }
-    res.status(200).json({ message: "Producto encontrado", product });
+    res.status(200).json({ message: 'Producto encontrado', product });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-router.post("/", async (req, res) => {
+productsRouter.post('/', async (req, res) => {
   try {
-    const newProduct = req.body;
-    const product = await productManager.addProduct(newProduct);
-    res.status(201).json({ message: "Producto añadido", product });
+    console.log('BODY RECIBIDO:', req.body); 
+    const { title, description, code, price, stock, category, thumbnail } = req.body;
+    const product = new Product({ title, description, code, price, stock, category, thumbnail });
+    await product.save();
+    res.status(201).json({ status: 'success', payload: product });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: 'Error al agregar un producto' });
   }
 });
 
-router.put("/:pid", async (req, res) => {
+
+productsRouter.put('/:pid', async (req, res) => {
   try {
-    const pid = req.params.pid;
+    const { pid } = req.params;
     const updates = req.body;
-    const updated = await productManager.setProductById(pid, updates);
-    res.status(200).json({ message: "Producto modificado", updated });
+    const updatedProduct = await Product.findByIdAndUpdate(pid, updates, { new: true, runValidators: true });
+    if (!updatedProduct) {
+      return res.status(404).json({ status: 'error', message: 'Producto no encontrado' });
+    }
+    res.status(200).json({ message: 'success', payload: updatedProduct });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: 'Error al actualizar un producto' });
   }
 });
 
-router.delete("/:pid", async (req, res) => {
+
+productsRouter.delete('/:pid', async (req, res) => {
   try {
-    const pid = req.params.pid;
-    const result = await productManager.deleteProductById(pid);
-    res.status(200).json({ message: "Producto eliminado", result });
+    const { pid } = req.params;
+    const deletedProduct = await Product.findByIdAndDelete(pid);
+    if (!deletedProduct) {
+      return res.status(404).json({ status: 'error', message: 'Producto no encontrado' });
+    }
+    res.status(200).json({ status: 'success', payload: deletedProduct });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: 'Error al eliminar un producto' });
   }
 });
 
-export default router;
+export default productsRouter;

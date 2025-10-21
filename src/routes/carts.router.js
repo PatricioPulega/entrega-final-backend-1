@@ -1,43 +1,103 @@
-import { Router } from "express";
-import CartManager from "../cartManager.js";
-import path from "path";
-import { fileURLToPath } from "url";
+import { Router } from 'express';
+import Cart from '../models/cart.model.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const cartRouter = Router();
 
-const router = Router();
-const cartManager = new CartManager(path.join(__dirname, "../carts.json"));
-
-router.post("/", async (req, res) => {
+cartRouter.get('/:cid', async (req, res) => {
   try {
-    const cart = await cartManager.addCart();
-    res.status(201).json({ message: "Nuevo carrito creado", cart });
+    const { cid } = req.params;
+    const cart = await Cart.findById(cid).populate('products.product');
+    if (!cart) {
+      return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
+    }
+    res.status(200).json({ status: 'success', payload: cart.products });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: error.message });
   }
 });
 
-router.get("/:cid", async (req, res) => {
+cartRouter.post('/:cid/product/:pid', async (req, res) => {
   try {
-    const cid = req.params.cid;
-    const products = await cartManager.getProductsInCartById(cid);
-    res.status(200).json({ message: "Productos agregados en el carrito", products });
+    const { cid, pid } = req.params;
+    const { quantity = 1 } = req.body;
+
+    const cart = await Cart.findById(cid);
+    if (!cart) {
+      return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
+    }
+ 
+    const subtotal = cart.products.reduce((acc, item) => {
+      const price = item.product?.price || 0;
+      return acc + price * item.quantity;
+    }, 0);
+
+
+    const existingProduct = cart.products.find(p => p.product.toString() === pid);
+
+    if (existingProduct) {
+      existingProduct.quantity += quantity;
+    } else {
+      cart.products.push({ product: pid, quantity });
+    }
+
+    await cart.save();
+    res.status(200).json({ status: 'success', payload: cart });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: error.message });
   }
 });
 
-router.post("/:cid/product/:pid", async (req, res) => {
+
+cartRouter.put('/:cid', async (req, res) => {
   try {
-    const cid = req.params.cid;
-    const pid = req.params.pid;
-    const { quantity } = req.body;
-    const updatedCart = await cartManager.addProductInCart(cid, pid, quantity);
-    res.json({ message: "Producto agregado correctamente", updatedCart });
+    const { cid } = req.params;
+    const { products } = req.body; // Array de objetos { product, quantity }
+
+    const cart = await Cart.findById(cid);
+    if (!cart) {
+      return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
+    }
+
+    cart.products = products;
+    await cart.save();
+
+    res.status(200).json({ status: 'success', payload: cart });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ status: 'error', message: error.message });
   }
 });
 
-export default router;
+
+cartRouter.delete('/:cid/products/:pid', async (req, res) => {
+  try {
+    const { cid, pid } = req.params;
+    const cart = await Cart.findById(cid);
+    if (!cart) {
+      return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
+    }
+
+    cart.products = cart.products.filter(p => p.product.toString() !== pid);
+    await cart.save();
+    res.sendStatus(204);
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+});
+
+cartRouter.delete('/:cid', async (req, res) => {
+  try {
+    const { cid } = req.params;
+    const cart = await Cart.findById(cid);
+    if (!cart) {
+      return res.status(404).json({ status: 'error', message: 'Carrito no encontrado' });
+    }
+
+    cart.products = [];
+    await cart.save();
+    res.sendStatus(204);
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+});
+
+export default cartRouter;
